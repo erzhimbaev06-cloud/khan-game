@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <title>KHAN Synonym Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      background:#d9c4a1 url("khan-logo.jpg") no-repeat center top/contain;
+      font-family:system-ui,-apple-system,"Segoe UI",sans-serif
+    }
+
+    .app{
+      max-width:1050px;
+      margin:40px auto 24px;
+      background:rgba(255,250,240,.96);
+      border:1px solid #caa97b;
+      border-radius:18px;
+      box-shadow:0 8px 30px rgba(0,0,0,.25);
+      padding:24px 28px;
+    }
+
+
+    .brand-bar{
+      width:100%;
+      text-align:center;
+      font-size:13px;
+      letter-spacing:.25em;
+      color:#816a4a;
+      margin-top:2px;
+      margin-bottom:10px;
+      text-transform:uppercase;
+      position:relative;
+    }
+    .brand-bar::before,
+    .brand-bar::after{
+      content:"";
+      position:relative;
+      display:inline-block;
+      height:1px;
+      width:64px;
+      background:#caa97b;
+      top:-4px;
+      margin:0 10px;
+    }
+    .hero-title{
+      text-align:center;
+      margin:4px 0 14px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      font-size:34px;
+      font-weight:800;
+    }
+    .lead{
+      color:#5b5044;
+      margin:0 auto 14px;
+      max-width:920px;
+      line-height:1.35;
+    }
+
+
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:20px;
+      align-items:start;
+    }
+    .row.one-col { grid-template-columns: 1fr; }
+    @media (max-width: 900px){
+      .row{ grid-template-columns: 1fr; }
+    }
+
+
+    label{ display:block; margin:8px 0 4px }
+    input,textarea,button{
+      width:100%;
+      padding:10px;
+      border:1px solid #caa97b;
+      border-radius:10px;
+      font-size:16px
+    }
+    textarea{ min-height:80px; resize:vertical }
+    button{ background:#b47a2a; color:#fff; border:none; font-weight:600; margin-top:10px; cursor:pointer }
+    button.secondary{ background:#0b2540 }
+    .muted{ color:#555 }
+
+
+    .join-actions{
+      display:flex;
+      flex-direction: column;  
+      gap:10px;
+      margin-top:10px;
+    }
+    .join-actions button{ width:100%; }
+
+    .teacher-line{
+      display:flex; align-items:center; gap:10px; justify-content:flex-end;
+      margin:6px 0 0;
+      color:#333;
+    }
+    .teacher-line input{ width:auto }
+
+    .teacher-only{ display:none }         
+
+    .panel{
+      width:100%;
+      border:1px solid #caa97b;
+      border-radius:12px;
+      background:#fffaf0;
+      padding:12px;
+    }
+    .panel-title{
+      font-weight:700;
+      margin:2px 0 10px;
+    }
+
+    #cardsList, #chatBox{
+      width:100%;
+      height:260px;                    
+      overflow:auto;
+      background:#fff;
+      border:1px dashed #d7be9a;
+      border-radius:10px;
+      padding:8px;
+    }
+
+    .inbox-row{ padding:6px 4px; border-bottom:1px solid #f1e8d9 }
+    .inbox-row:last-child{ border-bottom:none }
+    .inbox-row b{ margin-right:6px }
+    .correct-row{ background:#e9f7ec; color:#177245; font-weight:700 }
+    .correct-name{ color:#177245; font-weight:800 }
+
+
+    #correctToast{
+      display:none; margin-bottom:10px; padding:10px 12px;
+      background:#e9f7ec; color:#177245; border:1px solid #69b77b; border-radius:10px;
+      font-weight:700
+    }
+
+
+    .site-copy{
+      position: fixed;         
+      bottom: 59px;    
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      font-weight: 700;
+      text-shadow: 0 1px 2px rgba(0,0,0,.45);
+      z-index: 5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+
+    <div id="joinScreen">
+      <div class="brand-bar">Synonym BOARD GAME </div>
+      <div class="hero-title">«Жасырылған сөз» – Онлайн нұсқа</div>
+      <p class="lead">
+        Тақырыпқа сай сөз ойлап, 1–2 синоним немесе түсіндірме жазыңыз. Қалған ойыншылар сіздің
+        сөзіңізді табуға тырысады.
+      </p>
+
+      <label>Атыңыз</label>
+      <input id="nameInput" placeholder="Мысалы: Мұғалім">
+
+      <label>Комната коды</label>
+      <input id="roomInput" placeholder="Мысалы: KH7H0">
+
+      <div class="teacher-line">
+        <input type="checkbox" id="teacherCheck">
+        <label for="teacherCheck" style="margin:0">Мен мұғаліммін</label>
+      </div>
+
+      <div class="join-actions">
+        <button id="createRoom">Комната құру</button>
+        <button class="secondary" id="joinRoom">Кіру</button>
+      </div>
+    </div>
+
+
+    <div id="gameScreen" style="display:none">
+      <div id="roomLabel" class="muted"></div>
+      <div id="playersLine" class="muted" style="margin:6px 0 12px"></div>
+
+      <div class="row" id="layoutRow">
+
+        <div class="col-left">
+          <div style="font-weight:700;margin-bottom:6px">Сіздің карточкаңыз</div>
+
+          <label>Тақырып</label>
+          <input id="topicInput" placeholder="Мысалы: Табиғат">
+
+          <label>Жасырылған сөз</label>
+          <input id="wordInput" placeholder="Мысалы: Күн">
+
+          <label>Синонимдер / түсіндірме</label>
+          <textarea id="hintsInput" placeholder="Мысалы: жарық, шуақ"></textarea>
+
+          <button id="submitCard">Картаны жіберу</button>
+          <button class="secondary" id="backHome">Басты бетке қайта оралу</button>
+        </div>
+
+
+        <div class="col-right teacher-only" id="teacherRightCol">
+          <div id="correctToast"></div>
+
+          <div class="panel">
+            <div class="panel-title">Карточкалар</div>
+            <div id="cardsList"></div>
+          </div>
+
+          <div class="panel" style="margin-top:14px">
+            <div class="panel-title"> (Оқушылардың жеке жауаптары)</div>
+            <div id="chatBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="site-copy">© 2025 Олжас Сабитұлы. Барлық құқықтар қорғалған.</div>
+
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    const joinScreen       = document.getElementById("joinScreen");
+    const gameScreen       = document.getElementById("gameScreen");
+    const roomLabel        = document.getElementById("roomLabel");
+    const playersLine      = document.getElementById("playersLine");
+    const layoutRow        = document.getElementById("layoutRow");
+    const teacherRightCol  = document.getElementById("teacherRightCol");
+    const correctToast     = document.getElementById("correctToast");
+
+    const nameInput   = document.getElementById("nameInput");
+    const roomInput   = document.getElementById("roomInput");
+    const teacherCheck= document.getElementById("teacherCheck");
+
+    const topicInput  = document.getElementById("topicInput");
+    const wordInput   = document.getElementById("wordInput");
+    const hintsInput  = document.getElementById("hintsInput");
+
+    const submitCard  = document.getElementById("submitCard");
+    const backHome    = document.getElementById("backHome");
+
+    const cardsList   = document.getElementById("cardsList");
+    const chatBox     = document.getElementById("chatBox");
+
+    let IS_TEACHER = false;
+    let CURRENT_ROOM = "";
+
+
+    document.getElementById("createRoom").onclick = () => {
+      const code = "KH" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      roomInput.value = code;
+    };
+
+
+    document.getElementById("joinRoom").onclick = () => {
+      socket.emit("joinRoom", {
+        name: nameInput.value,
+        roomId: roomInput.value,
+        isTeacher: teacherCheck.checked
+      });
+    };
+
+    backHome.onclick = () => location.reload();
+
+    socket.on("joinError", msg => alert(msg));
+
+    socket.on("joinSuccess", ({ roomId, cards, currentTopic, isTeacher }) => {
+      CURRENT_ROOM = roomId;
+      IS_TEACHER   = !!isTeacher;
+
+      joinScreen.style.display = "none";
+      gameScreen.style.display = "block";
+      roomLabel.textContent    = "Комната: " + roomId;
+
+      if (IS_TEACHER) {
+        teacherRightCol.style.display = "block";
+        layoutRow.classList.remove("one-col");   
+        topicInput.removeAttribute("readonly");
+        renderCards(cards || []);
+      } else {
+        teacherRightCol.style.display = "none";
+        layoutRow.classList.add("one-col");      
+        topicInput.setAttribute("readonly", "");
+      }
+
+      if (currentTopic) topicInput.value = currentTopic;
+    });
+
+    socket.on("playersUpdate", (players) => {
+      const names = players.map(p => p.name + (p.isTeacher ? " (мұғалім)" : ""));
+      playersLine.textContent = "Қатысушылар: " + names.join(", ");
+    });
+
+
+    submitCard.onclick = () => {
+      if (!CURRENT_ROOM) return;
+
+      if (IS_TEACHER) {
+        socket.emit("submitCard", {
+          roomId: CURRENT_ROOM,
+          topic: topicInput.value,
+          word : wordInput.value,
+          hints: hintsInput.value
+        });
+      } else {
+        socket.emit("studentAnswer", {
+          roomId: CURRENT_ROOM,
+          word : wordInput.value,
+          hints: hintsInput.value
+        });
+        wordInput.value = ""; hintsInput.value = "";
+      }
+    };
+
+
+    socket.on("topicUpdate", (topic) => {
+      topicInput.value = topic || "";
+    });
+
+
+    socket.on("cardsUpdate", (cards) => {
+      if (IS_TEACHER) renderCards(cards || []);
+    });
+
+
+    socket.on("privateAnswer", ({name, word, hints, correct}) => {
+      if (!IS_TEACHER) return;
+      const row = document.createElement("div");
+      row.className = "inbox-row" + (correct ? " correct-row" : "");
+      row.innerHTML = `<b class="${correct ? 'correct-name' : ''}">${name}:</b> ${word || "(сөз жоқ)"}${hints ? " — <i>"+hints+"</i>" : ""}`;
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+
+    socket.on("correctAnswer", ({name, word}) => {
+      if (!IS_TEACHER) return;
+      showCorrectToast(`${name} дұрыс жауап берді: «${word}»`);
+    });
+
+    function showCorrectToast(text){
+      correctToast.textContent = text;
+      correctToast.style.display = "block";
+      clearTimeout(showCorrectToast._t);
+      showCorrectToast._t = setTimeout(()=>{ correctToast.style.display="none"; }, 3500);
+    }
+
+    function renderCards(cards){
+      cardsList.innerHTML = "";
+      cards.forEach(c=>{
+        const div = document.createElement("div");
+        div.style.borderBottom = "1px dashed #d0b48f";
+        div.style.padding = "6px 2px";
+        div.innerHTML = `<b>Тақырып:</b> ${c.topic || ""}<br>
+                         <b>Синонимдер:</b> ${c.hints || ""}<br>
+                         <span style="color:#666"><b>Сөз:</b> ${c.revealed ? c.word : "— Жасырылған сөз—"}</span>`;
+        cardsList.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>
